@@ -1,0 +1,89 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+import zipfile
+import os
+
+
+zip_file_path = "/content/archive.zip"
+extract_dir = "/content/extracted_data"
+
+
+os.makedirs(extract_dir, exist_ok=True)
+
+
+try:
+    with zipfile.ZipFile(zip_file_path, 'r') as zip_ref:
+        zip_ref.extractall(extract_dir)
+    print(f"Successfully extracted '{zip_file_path}' to '{extract_dir}'.")
+except FileNotFoundError:
+    print(f"Error: Zip file not found at '{zip_file_path}'. Please ensure the file exists.")
+    df = pd.DataFrame() 
+    exit() 
+
+extracted_files = os.listdir(extract_dir)
+print(f"Files found in extracted directory '{extract_dir}': {extracted_files}")
+
+csv_to_load = None
+if 'IPL2025Batters.csv' in extracted_files:
+    csv_to_load = os.path.join(extract_dir, 'IPL2025Batters.csv')
+elif 'IPL2025Bowlers.csv' in extracted_files:
+    csv_to_load = os.path.join(extract_dir, 'IPL2025Bowlers.csv')
+
+if csv_to_load:
+    try:
+        df = pd.read_csv(csv_to_load)
+        print(f"\nSuccessfully loaded data from: {csv_to_load}")
+        print("DataFrame head:\n", df.head())
+    except Exception as e:
+        print(f"Error loading CSV file '{csv_to_load}': {e}")
+        df = pd.DataFrame() 
+else:
+    print("\nError: No suitable CSV file found in the extracted archive for this analysis (expected 'IPL2025Batters.csv' or 'IPL2025Bowlers.csv').")
+    df = pd.DataFrame() 
+
+
+if not df.empty:
+    print("\nTotal Rows in Loaded Data:", df.shape[0])
+
+  
+    if 'winner' in df.columns:
+        top_teams = df["winner"].value_counts().head(10)
+        print("\nTop Teams:\n", top_teams)
+
+      
+        top_teams.head(5).plot(kind="bar")
+        plt.title("Top 5 Winning Teams in IPL")
+        plt.xlabel("Teams")
+        plt.ylabel("Wins")
+        plt.tight_layout()
+        plt.savefig("images/top_teams.png")
+        plt.show()
+    else:
+        print("\n'winner' column not found in the loaded data. Skipping Top Teams analysis.")
+
+  
+    if 'player_of_match' in df.columns:
+        top_players = df["player_of_match"].value_counts().head(10)
+        print("\nTop Players:\n", top_players)
+
+        top_players.head(5).plot(kind="bar")
+        plt.title("Top Players of Match")
+        plt.savefig("images/players.png")
+        plt.show()
+    else:
+        print("\n'player_of_match' column not found in the loaded data. Skipping Top Players analysis.")
+
+    
+    if 'toss_decision' in df.columns:
+        toss = df["toss_decision"].value_counts()
+        print("\nToss Decision:\n", toss)
+
+        toss.plot(kind="pie", autopct="%1.1f%%")
+        plt.title("Toss Decision Distribution")
+        plt.ylabel("")
+        plt.savefig("images/toss_analysis.png")
+        plt.show()
+    else:
+        print("\n'toss_decision' column not found in the loaded data. Skipping Toss analysis.")
+else:
+    print("\nDataFrame is empty, skipping further analysis.")
